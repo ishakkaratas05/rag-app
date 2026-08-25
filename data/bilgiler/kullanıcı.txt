@@ -1,0 +1,19 @@
+{
+  "kullanici_profili": {
+    "kisisel_bilgiler": {
+      "ad": "İshak",
+      "soyad": "KARATAŞ",
+      "guncel_konum": "Elazığ, Türkiye"
+    },
+    "egitim_durumu": {
+      "universite": "Fırat Üniversitesi",
+      "bolum": "Yazılım Mühendisliği",
+      "sinif_seviyesi": "Son Sınıf (4. Sınıf)",
+      "mezuniyet_durumu": "Devam Ediyor"
+    },
+    "hobiler_ve_ilgi_alanlari": [
+      "Müzik Dinlemek",
+      "Tasarım Yapmak"
+    ]
+  }
+}

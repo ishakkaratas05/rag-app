@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yerel Asistan - RAG Arama Paneli</title>
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #F0F2F5;
+      /* Soft light gray-blue background */
+      --panel: #FFFFFF;
+      --sidebar: #1E1F5A;
+      /* Deep indigo/blue from the logo */
+      --ink: #1E1F5A;
+      /* Deep indigo/blue text */
+      --ink-soft: #55588C;
+      /* Soft blue-gray text */
+      --accent: #F27A23;
+      /* Warm orange from the logo */
+      --accent-soft: #FDE8D8;
+      /* Soft orange backdrop */
+      --line: #DCE0EB;
+      /* Soft line */
+      --bubble-user: #1E1F5A;
+      /* User bubble matches deep indigo */
+      --bubble-user-ink: #FFFFFF;
+      --radius: 14px;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      height: 100vh;
+      width: 260px;
+      flex-shrink: 0;
+      transition: margin-left 0.3s ease;
+      z-index: 10;
+    }
+
+    .app.sidebar-collapsed .sidebar {
+      margin-left: -260px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 20px 6px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 17px;
+      letter-spacing: 0.2px;
+      color: #FFFFFF;
+    }
+
+    .new-chat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: border-color .15s ease, background .15s ease;
+      justify-content: center;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .new-chat:hover {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .history {
+      margin-top: 22px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+    }
+
+    .history-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #A3A6D6;
+    }
+
+    .sidebar-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 8px 4px 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      margin-top: 8px;
+      font-size: 13px;
+      color: #C1C3E8;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-family: var(--serif);
+    }
+
+    /* ---------- Main Panel ---------- */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: var(--bg);
+      flex-grow: 1;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 26px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .sidebar-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: var(--line);
+      color: var(--ink);
+    }
+
+    .topbar-title {
+      font-family: var(--serif);
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+
+    .model-pill {
+      font-size: 12.5px;
+      border: 1px solid var(--line);
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: var(--panel);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 30px 0 10px 0;
+    }
+
+    .msg-row {
+      max-width: 720px;
+      margin: 0 auto 26px auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 14px;
+    }
+
+    .msg-row.user {
+      flex-direction: row-reverse;
+    }
+
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--serif);
+      font-size: 13px;
+    }
+
+    .msg-avatar.assistant {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .msg-avatar.user {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .msg-content-wrap {
+      max-width: 78%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 15px;
+      line-height: 1.55;
+      width: 100%;
+      white-space: pre-wrap;
+    }
+
+    .bubble.assistant {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-top-left-radius: 4px;
+    }
+
+    .bubble.user {
+      background: var(--bubble-user);
+      color: var(--bubble-user-ink);
+      border-top-right-radius: 4px;
+    }
+
+    .time-note {
+      font-size: 0.75em;
+      color: var(--ink-soft);
+      margin-top: 4px;
+      display: block;
+      font-style: italic;
+    }
+
+    .msg-row.user .time-note {
+      align-self: flex-end;
+    }
+
+    .msg-row.assistant .time-note {
+      align-self: flex-start;
+    }
+
+    .typing {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 12px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-soft);
+      animation: typing-bounce 1.4s infinite ease-in-out both;
+    }
+
+    .typing span:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+
+    @keyframes typing-bounce {
+      0%, 80%, 100% {
+        transform: scale(0.6);
+        opacity: 0.4;
+      }
+      40% {
+        transform: scale(1) translateY(-4px);
+        opacity: 1;
+      }
+    }
+
+    /* ---------- Composer ---------- */
+    .composer-wrap {
+      padding: 10px 24px 22px 24px;
+    }
+
+    .composer {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 6px 10px 6px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background .15s ease, opacity .15s ease;
+    }
+
+    .send-btn:hover {
+      background: var(--accent);
+    }
+
+    .send-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      background: var(--ink);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-top: 10px;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 31, 90, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+      position: relative;
+      transform: translateY(15px);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-overlay.active .modal {
+      transform: translateY(0);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--accent);
+    }
+
+    .modal-title {
+      font-family: var(--serif);
+      font-size: 18px;
+      margin: 0 0 16px 0;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.6;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 8px;
+      color: var(--ink);
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    /* Welcome & Starter Prompts */
+    .welcome-wrap {
+      max-width: 680px;
+      margin: 6vh auto;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .welcome-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      margin: 0 auto 20px auto;
+      display: block;
+      box-shadow: 0 8px 16px rgba(30, 31, 90, 0.08);
+    }
+
+    .welcome-title {
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .welcome-text {
+      font-size: 15px;
+      color: var(--ink-soft);
+      margin-bottom: 30px;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .prompt-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prompt-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(242, 122, 35, 0.06);
+    }
+
+    .prompt-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .prompt-desc {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Scrollbars */
+    .messages::-webkit-scrollbar,
+    .history::-webkit-scrollbar,
+    .modal-body::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .messages::-webkit-scrollbar-thumb,
+    .history::-webkit-scrollbar-thumb,
+    .modal-body::-webkit-scrollbar-thumb {
+      background: var(--line);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 90;
+        margin-left: -260px;
+      }
+
+      .app.sidebar-open .sidebar {
+        margin-left: 0;
+      }
+
+      .starter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Model Animations */
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes spin-reverse { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+    /* ---------- Setup Overlay Styles ---------- */
+    .setup-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #1b1c4e 0%, #0d0d29 100%);
+      display: none; /* Baslangicta kapali tut */
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      opacity: 0; /* Baslangicta kapali tut */
+      transition: opacity 0.5s ease;
+    }
+
+    .setup-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 40px;
+      width: 550px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      color: #ffffff;
+      animation: scaleUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    .setup-header {
+      text-align: center;
+    }
+
+    .setup-logo {
+      width: 70px;
+      height: 70px;
+      border-radius: 16px;
+      object-fit: cover;
+      margin-bottom: 15px;
+      box-shadow: 0 8px 24px rgba(242, 122, 35, 0.3);
+      border: 2px solid var(--accent);
+      animation: pulse 2.5s infinite ease-in-out;
+    }
+
+    .setup-header h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      font-family: var(--serif);
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .setup-header p {
+      margin: 8px 0 0 0;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+    }
+
+    .setup-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .setup-step {
+      display: flex;
+      gap: 15px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 16px 20px;
+      transition: all 0.3s ease;
+    }
+
+    .setup-step.active {
+      background: rgba(242, 122, 35, 0.06);
+      border-color: rgba(242, 122, 35, 0.3);
+      box-shadow: 0 4px 20px rgba(242, 122, 35, 0.05);
+    }
+
+    .setup-step.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .setup-step.success {
+      border-color: rgba(34, 197, 94, 0.3);
+      background: rgba(34, 197, 94, 0.04);
+    }
+
+    .setup-step.success .step-icon {
+      color: #22c55e;
+    }
+
+    .step-icon {
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
+    }
+
+    .setup-step.active .step-icon {
+      color: var(--accent);
+      background: rgba(242, 122, 35, 0.15);
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    .step-details {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .step-details h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .step-details p {
+      margin: 4px 0 0 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .setup-btn {
+      margin-top: 12px;
+      background: var(--accent);
+      border: none;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-block;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+      box-shadow: 0 4px 15px rgba(242, 122, 35, 0.3);
+      text-align: center;
+      align-self: flex-start;
+    }
+
+    .setup-btn:hover {
+      background: #e06915;
+    }
+
+    .setup-btn:active {
+      transform: scale(0.98);
+    }
+
+    .setup-select {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+
+    .setup-select option {
+      background: #0f1026;
+      color: #ffffff;
+    }
+
+    .model-selectors {
+      margin-top: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .selector-group label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .setup-loading-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 25px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .loading-gif {
+      width: 90px;
+      height: 90px;
+      margin-bottom: 12px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .setup-loading-area p {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 0 0 15px 0;
+      text-align: center;
+    }
+
+    .log-console-container {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .log-console-header {
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 6px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: monospace;
+    }
+
+    .log-console {
+      height: 100px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      padding: 10px 12px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      text-align: left;
+      border: none;
+      background: transparent;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* ---------- Status Widget Styles ---------- */
+    .status-widget {
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .status-indicator::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444; /* Default offline */
+    }
+
+    .status-indicator.online::before {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .status-indicator.offline::before {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    .status-indicator.online {
+      color: #22c55e;
+    }
+
+    .status-indicator.offline {
+      color: #ef4444;
+    }
+
+    .widget-btn {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .widget-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ---------- Citations Styles ---------- */
+    .msg-sources {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(242, 122, 35, 0.08);
+      border: 1px solid rgba(242, 122, 35, 0.2);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      cursor: default;
+    }
+
+    .source-tag:hover {
+      background: rgba(242, 122, 35, 0.15);
+      border-color: rgba(242, 122, 35, 0.35);
+      transform: translateY(-1px);
+    }
+
+    /* ---------- Chat Sessions History Styles ---------- */
+    .history {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .session-list {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding: 0 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .session-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .session-item.active {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .session-item-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .session-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .session-options-btn {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .session-item:hover .session-options-btn {
+      opacity: 1;
+    }
+
+    .session-options-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 12px var(--accent)); }
+    }
+    @keyframes scaleUp { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+
+<body>
+
+  <!-- Karşılama ve Sistem Kurulum Ekranı (Overlay) -->
+  <div id="setup-overlay" class="setup-overlay">
+    <div class="setup-card">
+      <div class="setup-header">
+        <img src="/assets/logo.png" class="setup-logo" alt="Logo">
+        <h2>Yerel Asistan Hazırlanıyor</h2>
+        <p>Sistem bileşenlerinin durumunu kontrol ediyor...</p>
+      </div>
+
+      <div class="setup-steps">
+        <!-- Step 1: Server -->
+        <div class="setup-step" id="step-server">
+          <div class="step-icon"><i class="fa-solid fa-server"></i></div>
+          <div class="step-details">
+            <h3>Foundry Sunucusu</h3>
+            <p id="step-server-desc">Sunucu durumu kontrol ediliyor...</p>
+            <button id="start-server-btn" class="setup-btn" style="display: none;">Foundry Server'ı Başlat</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Model Selection -->
+        <div class="setup-step" id="step-models" class="disabled">
+          <div class="step-icon"><i class="fa-solid fa-brain"></i></div>
+          <div class="step-details">
+            <h3>Model Seçimi</h3>
+            <p id="step-models-desc">Yüklenmesini istediğiniz modelleri seçin.</p>
+            
+            <div id="model-selectors" class="model-selectors" style="display: none;">
+              <div class="selector-group">
+                <label for="chat-model-select">Sohbet Modeli:</label>
+                <select id="chat-model-select" class="setup-select">
+                  <!-- dinamik yüklenecek -->
+                </select>
+              </div>
+              <div class="selector-group">
+                <label for="emb-model-select">Embedding Modeli:</label>
+                <select id="emb-model-select" class="setup-select">
+                  <!-- dinamik yüklenecek -->
+                </select>
+              </div>
+              <button id="load-models-btn" class="setup-btn">Modelleri Yükle ve Başlat</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Loading Progress & GIF -->
+        <div id="setup-loading-area" class="setup-loading-area" style="display: none;">
+          <img src="/assets/loading_animation.gif" class="loading-gif" alt="Yükleniyor...">
+          <p id="loading-status-text">İşlem gerçekleştiriliyor, lütfen bekleyin...</p>
+          <div class="log-console-container">
+            <div class="log-console-header">Canlı Sunucu Günlükleri</div>
+            <textarea id="log-console" class="log-console" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/assets/logo.png" class="brand-mark" style="object-fit: cover;">
+        <div class="brand-name">Yerel Asistan</div>
+      </div>
+
+      <button class="new-chat" id="newChatBtn">
+        <span>＋</span> Yeni sohbet
+      </button>
+
+      <button class="new-chat" id="openDataManagerBtn" style="background: rgba(242, 122, 35, 0.1); border-color: var(--accent); color: var(--accent);">
+        <i class="fa-solid fa-database" style="margin-right: 6px;"></i> Veri Yönetimi
+      </button>
+
+      <div class="history">
+        <div class="history-header">
+          <div class="history-label">Geçmiş Sohbetler</div>
+        </div>
+        <div id="sessionList" class="session-list">
+          <!-- Oturumlar dinamik olarak eklenecek -->
+        </div>
+      </div>
+      <!-- Sistem Durumu Paneli -->
+      <div class="status-widget">
+        <div class="status-card">
+          <div class="status-card-row">
+            <span>Sunucu:</span>
+            <span id="widget-server-status" class="status-indicator offline">Çevrimdışı</span>
+          </div>
+          <div class="status-card-row">
+            <span>Port:</span>
+            <span id="widget-server-port">-</span>
+          </div>
+          <div class="status-card-row">
+            <span>Model:</span>
+            <span id="widget-model-name">-</span>
+          </div>
+        </div>
+        <button id="open-setup-btn" class="widget-btn">
+          <i class="fa-solid fa-gears"></i> Sistem Yönetimi
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <img src="/assets/logo.png" class="avatar" style="object-fit: cover;">
+        <div style="color: #FFFFFF;">Kişisel RAG Asistanı</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Menüyü Kapat/Aç">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="topbar-title" id="topbarTitle">Yerel Asistan Paneli</div>
+        </div>
+
+        <!-- Model Dropdown -->
+        <div style="position: relative;" id="modelSelectorContainer">
+          <button class="model-pill" id="modelPill" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <span id="activeModelName">Model: Yükleniyor...</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.8;"></i>
+          </button>
+          <div id="modelDropdownMenu" style="display: none; position: absolute; right: 0; top: 36px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; min-width: 220px; padding: 6px 0;">
+            <div style="font-size: 11px; text-transform: uppercase; color: var(--ink-soft); padding: 6px 12px; letter-spacing: 0.05em; font-weight: 600; border-bottom: 1px solid var(--line); margin-bottom: 4px;">İndirilen Modeller</div>
+            <div id="modelListItems"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages View -->
+      <div class="messages" id="chatbox">
+        <!-- Welcome Messages & Starter Prompts -->
+        <div id="welcome-message" class="welcome-wrap">
+          <img src="/assets/logo.png" class="welcome-logo">
+          <div class="welcome-title">Merhaba!</div>
+          <div class="welcome-text">Size nasıl yardımcı olabilirim?</div>
+        </div>
+      </div>
+
+      <!-- Composer / Input area -->
+      <div class="composer-wrap">
+        <div class="composer">
+          <input type="text" id="userInput" placeholder="Modele bir şey sorun..." onkeypress="if(event.key === 'Enter') sendMessage()" style="flex: 1; border: none; outline: none; font-size: 15px; background: transparent; color: var(--ink); height: 38px; padding-left: 8px;">
+          <div id="timerDisplay" style="display: none !important;">0s</div>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <i class="fa-solid fa-arrow-up"></i>
+          </button>
+        </div>
+        <div class="hint">Yerel Asistan hata yapabilir. Lütfen önemli bilgileri doğrulayın.</div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- VERİ YÖNETİMİ MODALI -->
+  <div id="dataManagerModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 1000px; width: 95%;">
+      <button class="modal-close" onclick="closeDataManagerModal()">×</button>
+      
+      <!-- Sekme Başlıkları -->
+      <div class="tabs-header" style="display: flex; gap: 20px; border-bottom: 2px solid var(--line); margin-bottom: 20px; padding-bottom: 8px;">
+        <button class="tab-btn active" id="tabBtnCalendar" onclick="switchTab('calendar')" style="background: none; border: none; font-size: 15px; font-weight: 600; color: var(--accent); cursor: pointer; padding-bottom: 6px; border-bottom: 2px solid var(--accent); transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-family: var(--sans);">
+          <i class="fa-solid fa-calendar-days"></i> Günlüklerim
+        </button>
+        <button class="tab-btn" id="tabBtnDocuments" onclick="switchTab('documents')" style="background: none; border: none; font-size: 15px; font-weight: 500; color: var(--ink-soft); cursor: pointer; padding-bottom: 6px; border-bottom: 2px solid transparent; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-family: var(--sans);">
+          <i class="fa-solid fa-file-lines"></i> Bilgi Belgelerim
+        </button>
+      </div>
+
+      <!-- SEKME 1: GÜNLÜKLER (TAKVİM) -->
+      <div id="tabContentCalendar" class="tab-content" style="height: 60vh; display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 12px; flex-shrink: 0;">
+          <button id="addDiaryBtn" class="btn" style="padding: 6px 14px; font-size: 13px; background: var(--sidebar); border: 1px solid var(--sidebar); color: #fff;">＋ Yeni Günlük Ekle</button>
+        </div>
+        <div class="modal-body" style="flex: 1; padding: 0; overflow: hidden; display: flex; flex-direction: column;">
+          <div id="calendar-header" style="flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0 10px;">
+            <button id="prevMonthBtn" style="background: none; border: none; cursor: pointer; color: var(--ink); font-size: 16px;"><i class="fa-solid fa-chevron-left"></i></button>
+            <div id="currentMonthYear" style="font-weight: 600; font-size: 16px;"></div>
+            <button id="nextMonthBtn" style="background: none; border: none; cursor: pointer; color: var(--ink); font-size: 16px;"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+
+          <div id="calendar-grid" style="flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto repeat(6, 1fr); gap: 4px; text-align: center; margin-bottom: 4px;">
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Pzt</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Sal</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Çar</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Per</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Cum</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Cmt</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; display: flex; align-items: end; justify-content: center;">Paz</div>
+          </div>
+
+          <div id="dateless-section" style="flex: 0 0 auto; display: none; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 10px; max-height: 100px; overflow-y: auto; padding-right: 4px;">
+            <div style="font-size: 13.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 8px;">Diğer Günlükler (Tarihsiz)</div>
+            <div id="dateless-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 2: BİLGİ BELGELERİ -->
+      <div id="tabContentDocuments" class="tab-content" style="height: 60vh; display: none; flex-direction: column;">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 12px; flex-shrink: 0;">
+          <button id="addDocBtn" class="btn" style="padding: 6px 14px; font-size: 13px; background: var(--sidebar); border: 1px solid var(--sidebar); color: #fff;">＋ Yeni Belge Ekle</button>
+        </div>
+        <div class="modal-body" style="flex: 1; padding: 0; overflow-y: auto;">
+          <div id="documentsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 2px;">
+            <!-- Belgeler dinamik olarak buraya eklenecek -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GÜNLÜK OKUMA MODALI -->
+  <div id="readModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 600px; width: 90%;">
+      <button class="modal-close" onclick="closeReadModal()">×</button>
+      <h3 class="modal-title" id="readModalTitle">Dosya</h3>
+      <div class="modal-body" id="readModalBody" style="white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 15px; max-height: 300px;">İçerik yükleniyor...</div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:15px; border-top: 1px solid var(--line);">
+        <button type="button" class="btn" id="editDiaryBtn" style="background: var(--bg); border: 1px solid var(--line); color: var(--ink);">Düzenle</button>
+        <button type="button" class="btn" id="deleteDiaryBtn" style="background: #FEE2E2; border: 1px solid #FCA5A5; color: #DC2626;">Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GÜNLÜK YAZMA MODALI -->
+  <div id="writeModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 600px; width: 90%;">
+      <button class="modal-close" onclick="closeWriteModal()">×</button>
+      <h3 class="modal-title" id="writeModalTitle">Yeni Günlük Kaydı</h3>
+      <form id="writeForm" onsubmit="handleDiarySubmit(event)">
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px;" for="diaryTitleInput">Tarih / Dosya Adı</label>
+          <input type="text" id="diaryTitleInput" placeholder="Örn: 24.08.2026 (GG.AA.YYYY)" class="btn" style="width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px; cursor: text;" required>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px;" for="diaryContentInput">İçerik</label>
+          <textarea id="diaryContentInput" rows="8" placeholder="Bugün neler yaşandı? Detaylıca yazın..." class="btn" style="width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px; resize: none; cursor: text;" required></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:10px; border-top: 1px solid var(--line);">
+          <button type="button" class="btn" onclick="closeWriteModal()">Vazgeç</button>
+          <button type="submit" id="saveDiaryBtn" class="btn" style="background: var(--sidebar); border: 1px solid var(--sidebar); color: #fff;">Kaydet ve İndeksle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BELGE OKUMA MODALI -->
+  <div id="docReadModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 600px; width: 90%;">
+      <button class="modal-close" onclick="closeDocReadModal()">×</button>
+      <h3 class="modal-title" id="docReadModalTitle">Belge</h3>
+      <div class="modal-body" id="docReadModalBody" style="white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 15px; max-height: 300px; font-family: monospace;">İçerik yükleniyor...</div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:15px; border-top: 1px solid var(--line);">
+        <button type="button" class="btn" id="editDocBtn" style="background: var(--bg); border: 1px solid var(--line); color: var(--ink);">Düzenle</button>
+        <button type="button" class="btn" id="deleteDocBtn" style="background: #FEE2E2; border: 1px solid #FCA5A5; color: #DC2626;">Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BELGE YAZMA MODALI -->
+  <div id="docWriteModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 600px; width: 90%;">
+      <button class="modal-close" onclick="closeDocWriteModal()">×</button>
+      <h3 class="modal-title" id="docWriteModalTitle">Yeni Bilgi Belgesi</h3>
+      <form id="docWriteForm" onsubmit="handleDocSubmit(event)">
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px;" for="docTitleInput">Belge Adı</label>
+          <input type="text" id="docTitleInput" placeholder="Örn: firat_uni.txt" class="btn" style="width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px; cursor: text;" required>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 12px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px;" for="docContentInput">İçerik</label>
+          <textarea id="docContentInput" rows="8" placeholder="Genel bilgi metnini girin..." class="btn" style="width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px; resize: none; cursor: text;" required></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:10px; border-top: 1px solid var(--line);">
+          <button type="button" class="btn" onclick="closeDocWriteModal()">Vazgeç</button>
+          <button type="submit" id="saveDocBtn" class="btn" style="background: var(--sidebar); border: 1px solid var(--sidebar); color: #fff;">Kaydet ve İndeksle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODEL DURUMU MODALI -->
+  <div id="modelStatusModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 420px; text-align: center; padding: 30px 24px;">
+      <div id="modelStatusIcon" style="font-size: 44px; margin-bottom: 16px;"></div>
+      <h3 id="modelStatusTitle" class="modal-title" style="margin-bottom: 10px; font-family: var(--serif);">Model Durumu</h3>
+      <div id="modelStatusText" style="font-size: 14px; color: var(--ink-soft); margin-bottom: 24px; line-height: 1.5; word-break: break-all;">Detaylar...</div>
+      <div style="display: flex; justify-content: center;">
+        <button type="button" class="btn" onclick="closeModelStatusModal()" style="background: var(--sidebar); border: 1px solid var(--sidebar); color: #FFFFFF; padding: 8px 24px; font-size: 13.5px; border-radius: 8px; cursor: pointer;">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHUNK GÖRÜNTÜLEME MODALI -->
+  <div id="chunkViewerModalOverlay" class="modal-overlay">
+    <div class="modal" style="max-width: 700px; width: 90%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 24px;">
+      <button class="modal-close" onclick="closeChunkViewerModal()">×</button>
+      <div class="modal-header" style="margin-bottom: 16px;">
+        <h3 style="display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-family: var(--serif); font-size: 18px;">
+          <i class="fa-solid fa-file-invoice" style="color: var(--accent);"></i>
+          <span id="chunkModalTitle">Kaynak Parçacığı (Chunk)</span>
+        </h3>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 12.5px; margin-bottom: 14px; color: var(--ink-soft); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px;">
+          <span>Kaynak Dosya: <strong id="chunkModalFile" style="color: var(--accent);"></strong></span>
+          <span>Benzerlik Skoru: <strong id="chunkModalScore" style="color: var(--ink);"></strong></span>
+        </div>
+        <div id="chunkModalContent" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line); border-radius: 8px; padding: 16px; font-size: 13.5px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; max-height: 380px; overflow-y: auto; font-family: monospace; text-align: left;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONAY (SİLME) MODALI -->
+  <div id="confirmDeleteModalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+    <div class="modal" style="max-width: 400px; text-align: center; padding: 32px 28px;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: #FEE2E2; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 24px; color: #DC2626;">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 id="confirmDeleteTitle" class="modal-title" style="margin-bottom: 10px; font-size: 18px;">Emin misiniz?</h3>
+      <p id="confirmDeleteMessage" style="font-size: 14px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 28px;">Bu işlem geri alınamaz.</p>
+      <div style="display: flex; gap: 10px; justify-content: center;">
+        <button id="confirmDeleteCancelBtn" class="btn" onclick="closeConfirmDeleteModal()" style="background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px 22px; min-width: 100px;">Vazgeç</button>
+        <button id="confirmDeleteOkBtn" class="btn" onclick="executeConfirmDelete()" style="background: #DC2626; border: 1px solid #DC2626; color: #fff; padding: 10px 22px; min-width: 100px;">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YENİDEN ADLANDIRMA MODALI -->
+  <div id="renameSessionModalOverlay" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width: 400px; padding: 24px;">
+      <h3 class="modal-title" style="margin-bottom: 16px; font-size: 18px;">Sohbeti Yeniden Adlandır</h3>
+      <input type="text" id="renameSessionInput" class="btn" style="width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 10px; margin-bottom: 20px; cursor: text;" placeholder="Yeni sohbet adı...">
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="btn" onclick="closeRenameSessionModal()" style="background: var(--bg); border: 1px solid var(--line); color: var(--ink); padding: 8px 16px;">Vazgeç</button>
+        <button id="renameSessionSaveBtn" class="btn" onclick="executeRenameSession()" style="background: var(--sidebar); border: 1px solid var(--sidebar); color: #fff; padding: 8px 16px;">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL GEÇİŞ EKRANI -->
+  <div id="modelTransitionOverlay" style="display: none; position: fixed; inset: 0; background: rgba(30, 31, 90, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 9999; align-items: center; justify-content: center; flex-direction: column; color: #FFFFFF; transition: opacity 0.4s ease; opacity: 0;">
+    <div style="text-align: center;">
+      <div id="transitionSpinnerGroup" style="position: relative; width: 100px; height: 100px; margin: 0 auto 24px;">
+        <div style="position: absolute; inset: 0; border: 4px solid rgba(255,255,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 1.2s linear infinite;"></div>
+        <div style="position: absolute; inset: 12px; border: 4px solid rgba(255,255,255,0.1); border-bottom-color: var(--accent); border-radius: 50%; animation: spin-reverse 1.5s linear infinite;"></div>
+        <img src="/assets/logo.png" style="position: absolute; inset: 24px; width: 52px; height: 52px; object-fit: cover; border-radius: 50%; animation: pulse 2s ease-in-out infinite;">
+      </div>
+      <div id="transitionSuccessIcon" style="display: none; font-size: 64px; color: #10B981; margin-bottom: 24px; animation: scaleUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h2 id="transitionTitle" style="font-family: var(--serif); font-size: 24px; margin-bottom: 8px; font-weight: 500; letter-spacing: 0.5px;">Model Güncelleniyor</h2>
+      <p id="transitionModelInfo" style="font-size: 14px; color: rgba(255,255,255,0.7); max-width: 320px; margin: 0 auto; line-height: 1.5;">Yeni yapay zeka modeli hafızaya yükleniyor. Lütfen bekleyin...</p>
+    </div>
+  </div>
+
+  <script>
+    const chatbox = document.getElementById('chatbox');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const timerDisplay = document.getElementById('timerDisplay');
+    
+    let timerInterval;
+    let secondsElapsed = 0;
+    let currentSessionId = null;
+
+    function appendMessage(text, sender, timeTaken = null, sources = []) {
+      const cleanSender = (sender === 'bot') ? 'assistant' : sender;
+      const row = document.createElement('div');
+      row.className = `msg-row ${cleanSender}`;
+      
+      // Avatar oluşturma
+      const avatar = document.createElement('div');
+      avatar.className = `msg-avatar ${cleanSender}`;
+      if (cleanSender === 'user') {
+        avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
+      } else {
+        avatar.innerHTML = '<img src="/assets/logo.png" style="width: 100%; height: 100%; border-radius: 8px; object-fit: cover;">';
+      }
+      
+      // Balon oluşturma
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${cleanSender}`;
+      
+      // HTML enjeksiyonunu önlemek için temizlik
+      const cleanText = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+      
+      // ** işaretlerini kalın yazı etiketlerine dönüştürme
+      let htmlContent = cleanText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      bubble.innerHTML = htmlContent;
+      
+      // Balon ve süreyi saracak dikey kapsayıcı
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content-wrap';
+      contentWrap.appendChild(bubble);
+      
+      if (sources && sources.length > 0) {
+        const sourcesDiv = document.createElement('div');
+        sourcesDiv.className = 'msg-sources';
+        sourcesDiv.innerHTML = '<i class="fa-solid fa-book-open" style="margin-right: 2px;"></i> Kaynaklar: ';
+        
+        sources.forEach(src => {
+          if (!src || !src.source) return;
+          const cleanSrc = src.source.replace('bilgi:', '').replace('gunluk:', '');
+          const type = src.source.startsWith('bilgi:') ? 'Bilgi Belgesi' : 'Günlük';
+          const icon = src.source.startsWith('bilgi:') ? '<i class="fa-solid fa-file-lines"></i>' : '<i class="fa-solid fa-calendar-day"></i>';
+          
+          const tag = document.createElement('span');
+          tag.className = 'source-tag';
+          tag.style.cursor = 'pointer';
+          tag.title = `${type} - Tıkla ve parçacığı görüntüle`;
+          tag.innerHTML = `${icon} ${cleanSrc} <small style="opacity:0.75; font-size:9.5px; margin-left: 2px;">(${src.score})</small>`;
+          
+          tag.onclick = () => {
+            openChunkViewerModal(cleanSrc, src.score, src.content);
+          };
+          
+          sourcesDiv.appendChild(tag);
+        });
+        
+        contentWrap.appendChild(sourcesDiv);
+      }
+      
+      if (timeTaken !== null) {
+        const timeNote = document.createElement('span');
+        timeNote.className = 'time-note';
+        timeNote.textContent = `(Yanıt süresi: ${timeTaken} saniye)`;
+        contentWrap.appendChild(timeNote);
+      }
+      
+      row.appendChild(avatar);
+      row.appendChild(contentWrap);
+      
+      // Hoş geldiniz mesajı görünür durumdaysa gizle
+      const welcome = document.getElementById('welcome-message');
+      if (welcome && !welcome.classList.contains('hidden')) {
+        welcome.classList.add('hidden');
+      }
+      
+      chatbox.appendChild(row);
+      chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    let isGenerating = false;
+    let activeAbortController = null;
+
+    async function sendMessage() {
+      if (isGenerating) {
+        if (activeAbortController) {
+          activeAbortController.abort();
+        }
+        return;
+      }
+
+      const text = userInput.value.trim();
+      if (!text) return;
+      
+      if (!currentSessionId) {
+        try {
+          const res = await fetch('/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'Yeni Sohbet' })
+          });
+          const data = await res.json();
+          if (data.success) {
+            currentSessionId = data.session.id;
+            loadSessions(currentSessionId);
+          } else {
+            console.error("Yeni sohbet oluşturulamadı:", data.error);
+            return;
+          }
+        } catch (err) {
+          console.error("Yeni sohbet oluşturulamadı:", err);
+          return;
+        }
+      }
+
+      isGenerating = true;
+      activeAbortController = new AbortController();
+
+      // Kullanıcı mesajını ekle
+      appendMessage(text, 'user');
+      userInput.value = '';
+      
+      // Bekleme animasyonu (typing) ekleme
+      const typingRow = document.createElement('div');
+      typingRow.className = 'msg-row assistant';
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar assistant';
+      avatar.innerHTML = '<img src="/assets/logo.png" style="width: 100%; height: 100%; border-radius: 8px; object-fit: cover;">';
+      
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble assistant';
+      
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<span></span><span></span><span></span>';
+      bubble.appendChild(typing);
+      
+      // Canlı sayaç göstergesi (mesaj balonunun altında)
+      const activeTimer = document.createElement('span');
+      activeTimer.className = 'time-note';
+      activeTimer.textContent = '0s';
+      
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content-wrap';
+      contentWrap.appendChild(bubble);
+      contentWrap.appendChild(activeTimer);
+      
+      typingRow.appendChild(avatar);
+      typingRow.appendChild(contentWrap);
+      
+      chatbox.appendChild(typingRow);
+      chatbox.scrollTop = chatbox.scrollHeight;
+
+      // Arayüzü durdurma durumuna hazırla
+      userInput.disabled = true;
+      sendBtn.innerHTML = '<i class="fa-solid fa-stop" style="color: #ef4444;"></i>';
+      sendBtn.title = "Cevap üretmeyi durdur";
+      
+      const startTime = performance.now();
+
+      timerInterval = setInterval(() => {
+        const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+        activeTimer.textContent = `${elapsed}s`;
+      }, 50);
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text, session_id: currentSessionId }),
+          signal: activeAbortController.signal
+        });
+        
+        const data = await response.json();
+        
+        clearInterval(timerInterval);
+        if (chatbox.contains(typingRow)) {
+          chatbox.removeChild(typingRow);
+        }
+        
+        const duration = ((performance.now() - startTime) / 1000).toFixed(2);
+        appendMessage(data.reply, 'assistant', duration, data.sources || []);
+
+        // Ilk soru ise oturum basliginin otomatik guncellenmesi icin sol menuyu yenile
+        const activeItem = document.querySelector(`.session-item[data-id="${currentSessionId}"]`);
+        if (activeItem && activeItem.querySelector('.session-item-title').textContent === 'Yeni Sohbet') {
+          loadSessions(currentSessionId);
+        }
+
+      } catch (error) {
+        clearInterval(timerInterval);
+        if (chatbox.contains(typingRow)) {
+          chatbox.removeChild(typingRow);
+        }
+        const duration = ((performance.now() - startTime) / 1000).toFixed(2);
+        if (error.name === 'AbortError') {
+          appendMessage('İşlem kullanıcı tarafından durduruldu.', 'assistant');
+        } else {
+          appendMessage('Sunucuya ulaşılamadı. Hata: ' + error.message, 'assistant', duration);
+        }
+      } finally {
+        isGenerating = false;
+        activeAbortController = null;
+        userInput.disabled = false;
+        sendBtn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+        sendBtn.title = "Gönder";
+        userInput.focus();
+      }
+    }
+
+    // --- MODEL SEÇİM DROPDOWN MANTIĞI ---
+    const modelPill = document.getElementById('modelPill');
+    const modelDropdownMenu = document.getElementById('modelDropdownMenu');
+    const modelListItems = document.getElementById('modelListItems');
+    const activeModelName = document.getElementById('activeModelName');
+    
+    let currentActiveModel = 'qwen3-4b';
+
+    if (modelPill) {
+      modelPill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isVisible = modelDropdownMenu.style.display === 'block';
+        modelDropdownMenu.style.display = isVisible ? 'none' : 'block';
+        if (!isVisible) {
+          fetchModels();
+        }
+      });
+    }
+
+    document.addEventListener('click', () => {
+      if (modelDropdownMenu) modelDropdownMenu.style.display = 'none';
+      document.querySelectorAll('.session-dropdown').forEach(d => d.style.display = 'none');
+    });
+
+    async function fetchModels() {
+      try {
+        const response = await fetch('/api/models');
+        const data = await response.json();
+        currentActiveModel = data.active_model;
+        if (activeModelName) {
+          activeModelName.textContent = `Model: ${currentActiveModel}`;
+        }
+
+        if (data.models && data.models.length > 0) {
+          modelListItems.innerHTML = data.models.map(m => {
+            const isActive = m.alias === currentActiveModel;
+            const sizeGb = (m.fileSizeMb / 1024).toFixed(1);
+            return `
+              <button onclick="changeModel('${m.alias}')" class="model-select-btn" style="display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 12.5px; color: var(--ink); cursor: pointer; transition: background 0.15s ease;">
+                <span style="font-weight: ${isActive ? '600' : '400'}; color: ${isActive ? 'var(--accent)' : 'var(--ink)'};">
+                  ${m.alias}
+                </span>
+                <span style="font-size: 10px; color: var(--ink-soft);">${sizeGb} GB (${m.device})</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          modelListItems.innerHTML = '<div style="font-size: 11.5px; color: var(--ink-soft); padding: 8px 12px; text-align: center;">Kullanılabilir model bulunamadı.</div>';
+        }
+      } catch (err) {
+        console.error("Modeller yüklenemedi:", err);
+      }
+    }
+
+    window.changeModel = async function (modelName) {
+      if (modelName === currentActiveModel) {
+        modelDropdownMenu.style.display = 'none';
+        return;
+      }
+
+      const transitionOverlay = document.getElementById('modelTransitionOverlay');
+      const transitionSpinnerGroup = document.getElementById('transitionSpinnerGroup');
+      const transitionSuccessIcon = document.getElementById('transitionSuccessIcon');
+      const transitionTitle = document.getElementById('transitionTitle');
+      const transitionModelInfo = document.getElementById('transitionModelInfo');
+
+      modelDropdownMenu.style.display = 'none';
+      if (activeModelName) activeModelName.textContent = `Model: Yükleniyor...`;
+
+      transitionSpinnerGroup.style.display = 'block';
+      transitionSuccessIcon.style.display = 'none';
+      transitionTitle.textContent = "Model Güncelleniyor";
+      transitionModelInfo.textContent = `'${modelName}' ekran kartına yükleniyor. Lütfen bekleyin...`;
+
+      transitionOverlay.style.display = 'flex';
+      await new Promise(r => setTimeout(r, 20));
+      transitionOverlay.style.opacity = '1';
+
+      const startTime = Date.now();
+
+      try {
+        const response = await fetch('/api/models/load', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_name: modelName })
+        });
+        const result = await response.json();
+
+        const elapsed = Date.now() - startTime;
+        const minDuration = 2200; 
+        if (elapsed < minDuration) {
+          await new Promise(r => setTimeout(r, minDuration - elapsed));
+        }
+
+        if (result.success) {
+          currentActiveModel = result.active_model;
+          if (activeModelName) activeModelName.textContent = `Model: ${currentActiveModel}`;
+
+          // Güncel sistem durumunu widget'a yansıt
+          fetch('/api/setup/status')
+            .then(res => res.json())
+            .then(data => updateStatusWidget(data))
+            .catch(err => console.error("Widget güncellenemedi:", err));
+
+          transitionSpinnerGroup.style.display = 'none';
+          transitionSuccessIcon.style.display = 'block';
+          transitionTitle.textContent = "Model Hazır!";
+          transitionModelInfo.textContent = `'${currentActiveModel}' başarıyla yüklendi. Keyifli sohbetler!`;
+
+          await new Promise(r => setTimeout(r, 1200));
+          transitionOverlay.style.opacity = '0';
+          await new Promise(r => setTimeout(r, 400));
+          transitionOverlay.style.display = 'none';
+        } else {
+          if (activeModelName) activeModelName.textContent = `Model: ${currentActiveModel}`;
+          transitionOverlay.style.opacity = '0';
+          await new Promise(r => setTimeout(r, 400));
+          transitionOverlay.style.display = 'none';
+
+          showModelStatusModal(false, "Yükleme Başarısız", result.error || "Model yüklenirken bir hata oluştu.");
+        }
+      } catch (err) {
+        console.error("Model değiştirilemedi:", err);
+        if (activeModelName) activeModelName.textContent = `Model: ${currentActiveModel}`;
+        transitionOverlay.style.opacity = '0';
+        await new Promise(r => setTimeout(r, 400));
+        transitionOverlay.style.display = 'none';
+
+        showModelStatusModal(false, "Sistem Hatası", "Model yüklenirken beklenmeyen bir hata oluştu.");
+      }
+    };
+
+    function showModelStatusModal(success, title, text) {
+      const modelStatusIcon = document.getElementById('modelStatusIcon');
+      const modelStatusTitle = document.getElementById('modelStatusTitle');
+      const modelStatusText = document.getElementById('modelStatusText');
+      const modelStatusModalOverlay = document.getElementById('modelStatusModalOverlay');
+
+      if (success) {
+        modelStatusIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color: #10B981;"></i>';
+      } else {
+        modelStatusIcon.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color: #EF4444;"></i>';
+      }
+      modelStatusTitle.textContent = title;
+      modelStatusText.textContent = text;
+      modelStatusModalOverlay.classList.add('active');
+    }
+
+    window.closeModelStatusModal = function () {
+      document.getElementById('modelStatusModalOverlay').classList.remove('active');
+    };
+
+    window.openChunkViewerModal = function (filename, score, content) {
+      document.getElementById('chunkModalFile').textContent = filename;
+      document.getElementById('chunkModalScore').textContent = score;
+      document.getElementById('chunkModalContent').textContent = content;
+      
+      const modal = document.getElementById('chunkViewerModalOverlay');
+      if (modal) modal.classList.add('active');
+    };
+
+    window.closeChunkViewerModal = function () {
+      const modal = document.getElementById('chunkViewerModalOverlay');
+      if (modal) modal.classList.remove('active');
+    };
+
+    // --- SİLME ONAY MODALI ---
+    let _confirmDeleteCallback = null;
+
+    window.showConfirmDeleteModal = function (message, onConfirm) {
+      document.getElementById('confirmDeleteMessage').textContent = message;
+      _confirmDeleteCallback = onConfirm;
+      // "Evet, Sil" butonunu göster/gizle (sadece bilgi için null callback)
+      const okBtn = document.getElementById('confirmDeleteOkBtn');
+      if (okBtn) okBtn.style.display = onConfirm ? '' : 'none';
+      document.getElementById('confirmDeleteModalOverlay').classList.add('active');
+    };
+
+    window.closeConfirmDeleteModal = function () {
+      document.getElementById('confirmDeleteModalOverlay').classList.remove('active');
+      _confirmDeleteCallback = null;
+    };
+
+    window.executeConfirmDelete = function () {
+      const callback = _confirmDeleteCallback;
+      closeConfirmDeleteModal();
+      if (typeof callback === 'function') {
+        callback();
+      }
+    };
+
+    // --- YENİDEN ADLANDIRMA MODALI ---
+    let _renameSessionId = null;
+
+    window.showRenameSessionModal = function (sessionId, currentTitle) {
+      _renameSessionId = sessionId;
+      const input = document.getElementById('renameSessionInput');
+      input.value = currentTitle;
+      document.getElementById('renameSessionModalOverlay').classList.add('active');
+      setTimeout(() => input.focus(), 100);
+    };
+
+    window.closeRenameSessionModal = function () {
+      document.getElementById('renameSessionModalOverlay').classList.remove('active');
+      _renameSessionId = null;
+    };
+
+    window.executeRenameSession = async function () {
+      if (!_renameSessionId) return;
+      const newTitle = document.getElementById('renameSessionInput').value.trim();
+      if (!newTitle) return;
+
+      const saveBtn = document.getElementById('renameSessionSaveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Kaydediliyor...";
+
+      try {
+        const res = await fetch(`/api/sessions/${_renameSessionId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: newTitle })
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeRenameSessionModal();
+          loadSessions();
+        } else {
+          showConfirmDeleteModal('Yeniden adlandırma hatası: ' + data.error, null);
+        }
+      } catch (err) {
+        console.error("Yeniden adlandırılamadı:", err);
+        showConfirmDeleteModal('Beklenmeyen bir hata oluştu.', null);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Kaydet";
+      }
+    };
+
+    // --- YENİ SOHBET (OTURUM YÖNETİMİ) ---
+    const newChatBtn = document.getElementById('newChatBtn');
+    if (newChatBtn) {
+      newChatBtn.addEventListener('click', () => {
+        createNewSession();
+      });
+    }
+
+    async function loadSessions(activeId = null) {
+      try {
+        const res = await fetch('/api/sessions');
+        const data = await res.json();
+        const list = document.getElementById('sessionList');
+        if (!list) return;
+        
+        list.innerHTML = '';
+        
+        if (data.sessions && data.sessions.length > 0) {
+          data.sessions.forEach(sess => {
+            const item = document.createElement('div');
+            item.className = 'session-item';
+            item.setAttribute('data-id', sess.id);
+            if (activeId === sess.id || (activeId === null && currentSessionId === sess.id)) {
+              item.className += ' active';
+              currentSessionId = sess.id;
+            }
+            
+            item.innerHTML = `
+              <div class="session-item-content">
+                <span class="session-item-title">${sess.title}</span>
+              </div>
+              <div class="session-menu-wrapper" style="position: relative;">
+                <button class="session-options-btn" title="Seçenekler"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                <div class="session-dropdown" style="display: none; position: absolute; right: 0; top: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; z-index: 100; min-width: 150px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 6px;">
+                  <button class="session-rename-btn" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 13px; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 4px; margin-bottom: 2px;"><i class="fa-solid fa-pen" style="color: var(--accent);"></i> Yeniden Adlandır</button>
+                  <button class="session-delete-btn2" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 12px; font-size: 13px; color: #ef4444; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 4px;"><i class="fa-solid fa-trash-can"></i> Sil</button>
+                </div>
+              </div>
+            `;
+            
+            item.addEventListener('click', () => {
+              loadSessionMessages(sess.id);
+            });
+            
+            const optionsBtn = item.querySelector('.session-options-btn');
+            const dropdown = item.querySelector('.session-dropdown');
+            const renameBtn = item.querySelector('.session-rename-btn');
+            const delBtn = item.querySelector('.session-delete-btn2');
+
+            optionsBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const isVisible = dropdown.style.display === 'block';
+              document.querySelectorAll('.session-dropdown').forEach(d => d.style.display = 'none');
+              dropdown.style.display = isVisible ? 'none' : 'block';
+            });
+            
+            renameBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              dropdown.style.display = 'none';
+              showRenameSessionModal(sess.id, sess.title);
+            });
+
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              dropdown.style.display = 'none';
+              deleteSession(sess.id);
+            });
+            
+            renameBtn.onmouseover = () => { renameBtn.style.background = 'rgba(30, 31, 90, 0.04)'; };
+            renameBtn.onmouseout = () => { renameBtn.style.background = 'none'; };
+            delBtn.onmouseover = () => { delBtn.style.background = 'rgba(239, 68, 68, 0.08)'; };
+            delBtn.onmouseout = () => { delBtn.style.background = 'none'; };
+            
+            list.appendChild(item);
+          });
+          
+          if (!currentSessionId) {
+            const welcome = document.getElementById('welcome-message');
+            if (welcome) welcome.classList.remove('hidden');
+          }
+        } else {
+          currentSessionId = null;
+          const welcome = document.getElementById('welcome-message');
+          if (welcome) welcome.classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error("Sohbet geçmişi yüklenemedi:", err);
+      }
+    }
+
+    async function createNewSession() {
+      currentSessionId = null;
+      document.querySelectorAll('.msg-row').forEach(row => row.remove());
+      const welcome = document.getElementById('welcome-message');
+      if (welcome) {
+        welcome.classList.remove('hidden');
+      }
+      
+      document.querySelectorAll('.session-item').forEach(item => {
+        item.classList.remove('active');
+      });
+    }
+
+    async function loadSessionMessages(sessionId) {
+      try {
+        currentSessionId = sessionId;
+        
+        document.querySelectorAll('.session-item').forEach(item => {
+          if (item.getAttribute('data-id') === sessionId) {
+            item.classList.add('active');
+          } else {
+            item.classList.remove('active');
+          }
+        });
+        
+        const res = await fetch(`/api/sessions/${sessionId}/messages`);
+        const data = await res.json();
+        
+        document.querySelectorAll('.msg-row').forEach(row => row.remove());
+        const welcome = document.getElementById('welcome-message');
+        
+        if (data.messages && data.messages.length > 0) {
+          if (welcome) welcome.classList.add('hidden');
+          data.messages.forEach(msg => {
+            appendMessage(msg.content, msg.role, msg.duration, msg.sources);
+          });
+        } else {
+          if (welcome) welcome.classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error("Sohbet mesajları yüklenemedi:", err);
+      }
+    }
+
+    async function deleteSession(sessionId) {
+      showConfirmDeleteModal(
+        "Bu sohbet oturumunu silmek istediğinize emin misiniz?",
+        async () => {
+          try {
+            const res = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+              if (currentSessionId === sessionId) {
+                currentSessionId = null;
+                document.querySelectorAll('.msg-row').forEach(row => row.remove());
+              }
+              loadSessions();
+            }
+          } catch (err) {
+            console.error("Sohbet silinemedi:", err);
+          }
+        }
+      );
+    }
+
+    // --- GÜNLÜK VE VERİ YÖNETİMİ MANTIĞI ---
+    let localDiaries = [];
+    let localDocuments = [];
+    let currentNavDate = new Date();
+    let isEditing = false;
+    let currentEditingFilename = '';
+    let isEditingDoc = false;
+    let currentEditingDocFilename = '';
+
+    const openDataManagerBtn = document.getElementById('openDataManagerBtn');
+    const dataManagerModalOverlay = document.getElementById('dataManagerModalOverlay');
+    const readModalOverlay = document.getElementById('readModalOverlay');
+    const readModalTitle = document.getElementById('readModalTitle');
+    const readModalBody = document.getElementById('readModalBody');
+    const writeModalOverlay = document.getElementById('writeModalOverlay');
+    const writeModalTitle = document.getElementById('writeModalTitle');
+    const diaryTitleInput = document.getElementById('diaryTitleInput');
+    const diaryContentInput = document.getElementById('diaryContentInput');
+    const saveDiaryBtn = document.getElementById('saveDiaryBtn');
+    const addDiaryBtn = document.getElementById('addDiaryBtn');
+    const editDiaryBtn = document.getElementById('editDiaryBtn');
+    const deleteDiaryBtn = document.getElementById('deleteDiaryBtn');
+
+    // Bilgi Belgesi modal elemanları
+    const docReadModalOverlay = document.getElementById('docReadModalOverlay');
+    const docReadModalTitle = document.getElementById('docReadModalTitle');
+    const docReadModalBody = document.getElementById('docReadModalBody');
+    const docWriteModalOverlay = document.getElementById('docWriteModalOverlay');
+    const docWriteModalTitle = document.getElementById('docWriteModalTitle');
+    const docTitleInput = document.getElementById('docTitleInput');
+    const docContentInput = document.getElementById('docContentInput');
+    const saveDocBtn = document.getElementById('saveDocBtn');
+    const addDocBtn = document.getElementById('addDocBtn');
+    const editDocBtn = document.getElementById('editDocBtn');
+    const deleteDocBtn = document.getElementById('deleteDocBtn');
+
+    // Tab geçiş mantığı
+    window.switchTab = function (tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.style.color = 'var(--ink-soft)';
+        btn.style.borderBottomColor = 'transparent';
+        btn.style.fontWeight = '500';
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.style.display = 'none';
+      });
+
+      if (tabName === 'calendar') {
+        const btn = document.getElementById('tabBtnCalendar');
+        if (btn) {
+          btn.classList.add('active');
+          btn.style.color = 'var(--accent)';
+          btn.style.borderBottomColor = 'var(--accent)';
+          btn.style.fontWeight = '600';
+        }
+        document.getElementById('tabContentCalendar').style.display = 'flex';
+        fetchDiaries();
+      } else if (tabName === 'documents') {
+        const btn = document.getElementById('tabBtnDocuments');
+        if (btn) {
+          btn.classList.add('active');
+          btn.style.color = 'var(--accent)';
+          btn.style.borderBottomColor = 'var(--accent)';
+          btn.style.fontWeight = '600';
+        }
+        document.getElementById('tabContentDocuments').style.display = 'flex';
+        fetchDocuments();
+      }
+    };
+
+    if (openDataManagerBtn) {
+      openDataManagerBtn.addEventListener('click', () => {
+        dataManagerModalOverlay.classList.add('active');
+        switchTab('calendar');
+      });
+    }
+
+    window.closeDataManagerModal = function () {
+      dataManagerModalOverlay.classList.remove('active');
+    };
+
+    // --- GÜNLÜK KODLARI ---
+    async function fetchDiaries() {
+      try {
+        const response = await fetch('/api/diary');
+        const data = await response.json();
+        localDiaries = data.diaries || [];
+        renderCalendar();
+      } catch (error) {
+        console.error("Günlükler yüklenemedi:", error);
+      }
+    }
+
+    function parseDiaryDate(filename) {
+      const match = filename.match(/^(\d{2})\.(\d{2})\.(\d{4})\.txt$/);
+      if (match) {
+        return new Date(parseInt(match[3]), parseInt(match[2]) - 1, parseInt(match[1]));
+      }
+      return null;
+    }
+
+    const monthNames = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const daysOfWeek = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+    function formatDateNice(dateObj) {
+      const d = dateObj.getDate();
+      const m = monthNames[dateObj.getMonth()];
+      const y = dateObj.getFullYear();
+      const dayName = daysOfWeek[dateObj.getDay()];
+      return `${d} ${m} ${y} ${dayName}`;
+    }
+
+    function renderCalendar() {
+      const calendarGrid = document.getElementById('calendar-grid');
+      const currentMonthYearEl = document.getElementById('currentMonthYear');
+      const datelessList = document.getElementById('dateless-list');
+      const datelessSection = document.getElementById('dateless-section');
+
+      const year = currentNavDate.getFullYear();
+      const month = currentNavDate.getMonth();
+      currentMonthYearEl.textContent = `${monthNames[month]} ${year}`;
+
+      document.querySelectorAll('.cal-cell').forEach(el => el.remove());
+
+      const firstDayIndex = new Date(year, month, 1).getDay();
+      const offset = firstDayIndex === 0 ? 6 : firstDayIndex - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const diariesByDate = {};
+      const datelessDiaries = [];
+
+      localDiaries.forEach((d, idx) => {
+        const dateObj = parseDiaryDate(d.filename);
+        if (dateObj) {
+          if (dateObj.getFullYear() === year && dateObj.getMonth() === month) {
+            diariesByDate[dateObj.getDate()] = { diary: d, index: idx };
+          }
+        } else {
+          datelessDiaries.push({ diary: d, index: idx });
+        }
+      });
+
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+
+      for (let i = 0; i < offset; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'cal-cell';
+        calendarGrid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        cell.style.borderRadius = '8px';
+        cell.style.border = '1px solid var(--line)';
+        cell.style.display = 'flex';
+        cell.style.flexDirection = 'column';
+        cell.style.alignItems = 'center';
+        cell.style.justifyContent = 'center';
+        cell.style.cursor = 'pointer';
+        cell.style.position = 'relative';
+        cell.style.transition = 'all 0.15s ease';
+        cell.style.height = '38px';
+
+        const isToday = isCurrentMonth && day === today.getDate();
+        if (isToday) {
+          cell.style.border = '2px solid var(--accent)';
+        }
+
+        const dateStr = `${String(day).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.${year}`;
+        const entry = diariesByDate[day];
+
+        if (entry) {
+          cell.style.background = 'rgba(242, 122, 35, 0.08)';
+          cell.innerHTML = `<div style="font-weight: 600; color: var(--ink); font-size: 15px;">${day}</div>`;
+          cell.onclick = () => openReadModal(entry.index);
+          cell.onmouseover = () => { cell.style.background = 'rgba(242, 122, 35, 0.15)'; };
+          cell.onmouseout = () => { cell.style.background = 'rgba(242, 122, 35, 0.08)'; };
+        } else {
+          cell.style.background = 'var(--panel)';
+          cell.innerHTML = `<div style="font-weight: 500; color: var(--ink-soft); font-size: 14px;">${day}</div>`;
+          cell.onclick = () => {
+            isEditing = false;
+            currentEditingFilename = '';
+            const clickedDate = new Date(year, month, day);
+            writeModalTitle.textContent = `Yeni Günlük: ${formatDateNice(clickedDate)}`;
+            diaryTitleInput.value = dateStr;
+            diaryTitleInput.disabled = false;
+            diaryContentInput.value = '';
+            closeDataManagerModal();
+            writeModalOverlay.classList.add('active');
+          };
+          cell.onmouseover = () => { cell.style.background = 'rgba(30, 31, 90, 0.04)'; };
+          cell.onmouseout = () => { cell.style.background = 'var(--panel)'; };
+        }
+        calendarGrid.appendChild(cell);
+      }
+
+      const totalCells = offset + daysInMonth;
+      const remainingCells = 42 - totalCells;
+      for (let i = 0; i < remainingCells; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'cal-cell';
+        calendarGrid.appendChild(emptyCell);
+      }
+
+      if (datelessDiaries.length > 0) {
+        datelessSection.style.display = 'block';
+        datelessList.innerHTML = datelessDiaries.map((entry) => `
+          <div onclick="openReadModal(${entry.index})" class="prompt-card" style="min-height: 90px; padding: 12px; background: rgba(30, 31, 90, 0.03); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+            <div style="font-weight: 600; color: var(--ink); margin-bottom: 6px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${entry.diary.filename}</div>
+            <div style="white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: var(--ink-soft); font-size: 11px;">${entry.diary.content}</div>
+          </div>
+        `).join('');
+      } else {
+        datelessSection.style.display = 'none';
+      }
+    }
+
+    const prevMonthBtn = document.getElementById('prevMonthBtn');
+    const nextMonthBtn = document.getElementById('nextMonthBtn');
+    if (prevMonthBtn) {
+      prevMonthBtn.onclick = () => {
+        currentNavDate.setMonth(currentNavDate.getMonth() - 1);
+        renderCalendar();
+      };
+    }
+    if (nextMonthBtn) {
+      nextMonthBtn.onclick = () => {
+        currentNavDate.setMonth(currentNavDate.getMonth() + 1);
+        renderCalendar();
+      };
+    }
+
+    function openReadModal(idx) {
+      const diary = localDiaries[idx];
+      if (diary) {
+        currentEditingFilename = diary.filename;
+        const dateObj = parseDiaryDate(diary.filename);
+        if (dateObj) {
+          readModalTitle.textContent = formatDateNice(dateObj);
+        } else {
+          readModalTitle.textContent = diary.filename;
+        }
+        readModalBody.textContent = diary.content;
+        readModalOverlay.classList.add('active');
+      }
+    }
+
+    window.closeReadModal = function () {
+      readModalOverlay.classList.remove('active');
+    };
+
+    if (editDiaryBtn) {
+      editDiaryBtn.onclick = () => {
+        const diary = localDiaries.find(d => d.filename === currentEditingFilename);
+        if (diary) {
+          isEditing = true;
+          writeModalTitle.textContent = 'Günlüğü Düzenle';
+          diaryTitleInput.value = diary.filename.replace('.txt', '');
+          diaryTitleInput.disabled = true;
+          diaryContentInput.value = diary.content;
+          closeReadModal();
+          writeModalOverlay.classList.add('active');
+        }
+      };
+    }
+
+    if (deleteDiaryBtn) {
+      deleteDiaryBtn.onclick = () => {
+        showConfirmDeleteModal(
+          `"${currentEditingFilename}" günlüğünü kalıcı olarak silmek istediğinize emin misiniz? Bu işlem vektör veritabanından da silecektir.`,
+          async () => {
+            try {
+              deleteDiaryBtn.disabled = true;
+              deleteDiaryBtn.textContent = 'Siliniyor...';
+              const response = await fetch(`/api/diary/${encodeURIComponent(currentEditingFilename)}`, {
+                method: 'DELETE'
+              });
+              const result = await response.json();
+              if (result.success) {
+                closeReadModal();
+                await fetchDiaries();
+              } else {
+                showConfirmDeleteModal('Silme hatası: ' + result.error, null);
+              }
+            } catch (err) {
+              console.error('Silme hatası:', err);
+              showConfirmDeleteModal('Beklenmeyen bir hata oluştu.', null);
+            } finally {
+              deleteDiaryBtn.disabled = false;
+              deleteDiaryBtn.textContent = 'Sil';
+            }
+          }
+        );
+      };
+    }
+
+    if (addDiaryBtn) {
+      addDiaryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isEditing = false;
+        currentEditingFilename = '';
+
+        const today = new Date();
+        writeModalTitle.textContent = `Yeni Günlük: ${formatDateNice(today)}`;
+
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yyyy = today.getFullYear();
+        diaryTitleInput.value = `${dd}.${mm}.${yyyy}`;
+
+        diaryTitleInput.disabled = false;
+        diaryContentInput.value = '';
+        closeDataManagerModal();
+        writeModalOverlay.classList.add('active');
+      });
+    }
+
+    window.closeWriteModal = function () {
+      writeModalOverlay.classList.remove('active');
+    };
+
+    window.handleDiarySubmit = async function (e) {
+      e.preventDefault();
+      let filename = diaryTitleInput.value.trim();
+      const content = diaryContentInput.value.trim();
+
+      if (!filename) {
+        const today = new Date();
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yyyy = today.getFullYear();
+        filename = `${dd}.${mm}.${yyyy}`;
+      }
+
+      saveDiaryBtn.disabled = true;
+      saveDiaryBtn.textContent = isEditing ? 'Güncelleniyor...' : 'İndeksleniyor...';
+
+      try {
+        let response;
+        if (isEditing) {
+          response = await fetch(`/api/diary/${encodeURIComponent(currentEditingFilename)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content })
+          });
+        } else {
+          response = await fetch('/api/diary', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename, content })
+          });
+        }
+        const result = await response.json();
+
+        if (result.success) {
+          closeWriteModal();
+          await fetchDiaries();
+        } else {
+          showConfirmDeleteModal('Kaydetme hatası: ' + result.error, null);
+        }
+      } catch (err) {
+        console.error('Kayıt oluşturulamadı:', err);
+        showConfirmDeleteModal('Beklenmeyen bir hata oluştu.', null);
+      } finally {
+        saveDiaryBtn.disabled = false;
+        saveDiaryBtn.textContent = 'Kaydet ve İndeksle';
+      }
+    };
+
+    // --- BİLGİ BELGELERİ KODLARI ---
+    async function fetchDocuments() {
+      try {
+        const response = await fetch('/api/documents');
+        const data = await response.json();
+        localDocuments = data.documents || [];
+        renderDocuments();
+      } catch (error) {
+        console.error("Belgeler yüklenemedi:", error);
+      }
+    }
+
+    function renderDocuments() {
+      const listContainer = document.getElementById('documentsList');
+      if (!listContainer) return;
+
+      if (localDocuments.length > 0) {
+        listContainer.innerHTML = localDocuments.map((doc, idx) => `
+          <div onclick="openDocReadModal(${idx})" class="prompt-card" style="min-height: 100px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+            <div>
+              <div style="font-weight: 600; color: var(--ink); font-size: 14px; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <i class="fa-solid fa-file-lines" style="color: var(--accent);"></i>
+                <span>${doc.filename}</span>
+              </div>
+              <div style="font-size: 11.5px; color: var(--ink-soft); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px;">
+                ${doc.content}
+              </div>
+            </div>
+            <div style="font-size: 10px; color: var(--ink-soft); text-align: right; border-top: 1px solid rgba(0,0,0,0.03); padding-top: 4px; font-family: monospace;">
+              ${(doc.content.length / 1024).toFixed(2)} KB
+            </div>
+          </div>
+        `).join('');
+      } else {
+        listContainer.innerHTML = '<div style="grid-column: 1/-1; font-size:13px; color:var(--ink-soft); text-align:center; padding:30px;">Henüz yüklü bilgi belgesi yok.</div>';
+      }
+    }
+
+    window.openDocReadModal = function (idx) {
+      const doc = localDocuments[idx];
+      if (doc) {
+        currentEditingDocFilename = doc.filename;
+        docReadModalTitle.textContent = doc.filename;
+        docReadModalBody.textContent = doc.content;
+        docReadModalOverlay.classList.add('active');
+      }
+    };
+
+    window.closeDocReadModal = function () {
+      docReadModalOverlay.classList.remove('active');
+    };
+
+    if (addDocBtn) {
+      addDocBtn.onclick = () => {
+        isEditingDoc = false;
+        currentEditingDocFilename = '';
+        docWriteModalTitle.textContent = 'Yeni Bilgi Belgesi';
+        docTitleInput.value = '';
+        docTitleInput.disabled = false;
+        docContentInput.value = '';
+        docWriteModalOverlay.classList.add('active');
+      };
+    }
+
+    window.closeDocWriteModal = function () {
+      docWriteModalOverlay.classList.remove('active');
+    };
+
+    if (editDocBtn) {
+      editDocBtn.onclick = () => {
+        const doc = localDocuments.find(d => d.filename === currentEditingDocFilename);
+        if (doc) {
+          isEditingDoc = true;
+          docWriteModalTitle.textContent = 'Belgeyi Düzenle';
+          docTitleInput.value = doc.filename.replace('.txt', '');
+          docTitleInput.disabled = true;
+          docContentInput.value = doc.content;
+          closeDocReadModal();
+          docWriteModalOverlay.classList.add('active');
+        }
+      };
+    }
+
+    if (deleteDocBtn) {
+      deleteDocBtn.onclick = () => {
+        showConfirmDeleteModal(
+          `"${currentEditingDocFilename}" belgesini kalıcı olarak silmek istediğinize emin misiniz? Bu işlem vektör veritabanından da silecektir.`,
+          async () => {
+            try {
+              deleteDocBtn.disabled = true;
+              deleteDocBtn.textContent = 'Siliniyor...';
+              const response = await fetch(`/api/documents/${encodeURIComponent(currentEditingDocFilename)}`, {
+                method: 'DELETE'
+              });
+              const result = await response.json();
+              if (result.success) {
+                closeDocReadModal();
+                await fetchDocuments();
+              } else {
+                showConfirmDeleteModal('Silme hatası: ' + result.error, null);
+              }
+            } catch (err) {
+              console.error('Silme hatası:', err);
+              showConfirmDeleteModal('Beklenmeyen bir hata oluştu.', null);
+            } finally {
+              deleteDocBtn.disabled = false;
+              deleteDocBtn.textContent = 'Sil';
+            }
+          }
+        );
+      };
+    }
+
+    window.handleDocSubmit = async function (e) {
+      e.preventDefault();
+      let filename = docTitleInput.value.trim();
+      const content = docContentInput.value.trim();
+
+      if (!filename) return;
+      if (!filename.endsWith('.txt')) filename += '.txt';
+
+      saveDocBtn.disabled = true;
+      saveDocBtn.textContent = isEditingDoc ? 'Güncelleniyor...' : 'İndeksleniyor...';
+
+      try {
+        let response;
+        if (isEditingDoc) {
+          response = await fetch(`/api/documents/${encodeURIComponent(currentEditingDocFilename)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content })
+          });
+        } else {
+          response = await fetch('/api/documents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename, content })
+          });
+        }
+        const result = await response.json();
+
+        if (result.success) {
+          closeDocWriteModal();
+          await fetchDocuments();
+        } else {
+          showConfirmDeleteModal('Kaydetme hatası: ' + result.error, null);
+        }
+      } catch (err) {
+        console.error('Belge kaydedilemedi:', err);
+        showConfirmDeleteModal('Beklenmeyen bir hata oluştu.', null);
+      } finally {
+        saveDocBtn.disabled = false;
+        saveDocBtn.textContent = 'Kaydet ve İndeksle';
+      }
+    };
+
+    // --- STARTER PROMPTS ---
+    window.useStarterPrompt = function (promptText) {
+      userInput.value = promptText;
+      sendMessage();
+    };
+
+    // --- SIDEBAR TOGGLE ---
+    const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+    const appContainer = document.querySelector('.app');
+    if (sidebarToggleBtn && appContainer) {
+      sidebarToggleBtn.addEventListener('click', () => {
+        appContainer.classList.toggle('sidebar-collapsed');
+      });
+    }
+    // --- SETUP SYSTEM ---
+    const setupOverlay = document.getElementById('setup-overlay');
+    const stepServer = document.getElementById('step-server');
+    const stepServerDesc = document.getElementById('step-server-desc');
+    const startServerBtn = document.getElementById('start-server-btn');
+    const stepModels = document.getElementById('step-models');
+    const stepModelsDesc = document.getElementById('step-models-desc');
+    const modelSelectorsDiv = document.getElementById('model-selectors');
+    const chatModelSelect = document.getElementById('chat-model-select');
+    const embModelSelect = document.getElementById('emb-model-select');
+    const loadModelsBtn = document.getElementById('load-models-btn');
+    const setupLoadingArea = document.getElementById('setup-loading-area');
+    const loadingStatusText = document.getElementById('loading-status-text');
+    const logConsole = document.getElementById('log-console');
+
+    // Sidebar status
+    const widgetServerStatus = document.getElementById('widget-server-status');
+    const widgetServerPort = document.getElementById('widget-server-port');
+    const widgetModelName = document.getElementById('widget-model-name');
+    const openSetupBtn = document.getElementById('open-setup-btn');
+
+    // Setup helper log function
+    function logToSetupConsole(msg, clear = false) {
+      if (!logConsole) return;
+      if (clear) logConsole.value = '';
+      const now = new Date().toLocaleTimeString();
+      logConsole.value += `[${now}] ${msg}\n`;
+      logConsole.scrollTop = logConsole.scrollHeight;
+    }
+
+    // Toggle button in widget to reopen setup
+    if (openSetupBtn) {
+      openSetupBtn.addEventListener('click', () => {
+        setupOverlay.style.display = 'flex';
+        setupOverlay.style.opacity = '1';
+        initSetup();
+      });
+    }
+
+    async function initSetup() {
+      try {
+        const isOverlayVisible = (setupOverlay.style.display === 'flex');
+        
+        if (isOverlayVisible) {
+          logToSetupConsole('Sistem durumu sorgulanıyor...', true);
+        }
+        
+        const res = await fetch('/api/setup/status');
+        const data = await res.json();
+
+        // Update widget
+        updateStatusWidget(data);
+
+        if (data.ready) {
+          if (isOverlayVisible) {
+            logToSetupConsole('Sistem hazır! Sohbet arayüzüne yönlendiriliyorsunuz...');
+            stepServer.className = 'setup-step success';
+            stepServerDesc.textContent = `Sunucu çalışıyor. Port: ${data.web_url}`;
+            stepModels.className = 'setup-step success';
+            stepModelsDesc.textContent = `Modeller yüklü: Chat: ${data.chat_model} | Embedding: ${data.embedding_model}`;
+            
+            setTimeout(() => {
+              setupOverlay.style.opacity = '0';
+              setTimeout(() => {
+                setupOverlay.style.display = 'none';
+              }, 500);
+            }, 1000);
+          }
+          
+          // Load default content
+          fetchModels();
+          fetchDiaries();
+          fetchDocuments();
+          loadSessions();
+          return;
+        }
+
+        // System not ready, handle state
+        setupOverlay.style.display = 'flex';
+        setupOverlay.offsetHeight; // Force reflow
+        setupOverlay.style.opacity = '1';
+        
+        if (!data.foundry_running) {
+          logToSetupConsole('Foundry sunucusu çalışmıyor.');
+          stepServer.className = 'setup-step active';
+          stepServerDesc.textContent = 'Foundry sunucusu kapalı. Devam etmek için sunucuyu başlatmalısınız.';
+          startServerBtn.style.display = 'inline-block';
+          
+          stepModels.className = 'setup-step disabled';
+          modelSelectorsDiv.style.display = 'none';
+        } else {
+          // Server is running, but models are not ready
+          logToSetupConsole('Foundry sunucusu çalışıyor.');
+          stepServer.className = 'setup-step success';
+          stepServerDesc.textContent = `Sunucu çalışıyor. Port: ${data.web_url}`;
+          startServerBtn.style.display = 'none';
+          
+          // Move to model loading step
+          await showModelSelection();
+        }
+      } catch (err) {
+        logToSetupConsole('Hata oluştu: ' + err.message);
+      }
+    }
+
+    // Start server button handler
+    if (startServerBtn) {
+      startServerBtn.addEventListener('click', async () => {
+        startServerBtn.style.display = 'none';
+        setupLoadingArea.style.display = 'flex';
+        loadingStatusText.textContent = 'Foundry sunucusu başlatılıyor... Lütfen bekleyin.';
+        logToSetupConsole('Foundry sunucusu başlatılıyor (foundry server start)...');
+        
+        try {
+          const res = await fetch('/api/setup/start', { method: 'POST' });
+          const data = await res.json();
+          
+          if (data.success) {
+            logToSetupConsole(`Sunucu başarıyla başlatıldı! Port: ${data.web_url}`);
+            stepServer.className = 'setup-step success';
+            stepServerDesc.textContent = `Sunucu çalışıyor. Port: ${data.web_url}`;
+            
+            // Reload status in widget
+            updateStatusWidget({
+              foundry_running: true,
+              web_url: data.web_url,
+              chat_model: '-',
+              embedding_model: '-'
+            });
+
+            // Move to step 2
+            await showModelSelection();
+          } else {
+            logToSetupConsole(`Sunucu başlatma hatası: ${data.error}`);
+            startServerBtn.style.display = 'inline-block';
+          }
+        } catch (err) {
+          logToSetupConsole(`Bağlantı hatası: ${err.message}`);
+          startServerBtn.style.display = 'inline-block';
+        } finally {
+          setupLoadingArea.style.display = 'none';
+        }
+      });
+    }
+
+    async function showModelSelection() {
+      stepModels.className = 'setup-step active';
+      stepModelsDesc.textContent = 'Lütfen önbellekteki modeller arasından seçiminizi yapın.';
+      modelSelectorsDiv.style.display = 'flex';
+      startServerBtn.style.display = 'none';
+      
+      logToSetupConsole('Önbellekteki yerel modeller sorgulanıyor...');
+      try {
+        const res = await fetch('/api/setup/cached-models');
+        const data = await res.json();
+        
+        if (data.success) {
+          // Populate chat models
+          chatModelSelect.innerHTML = '';
+          if (!data.chat_models || data.chat_models.length === 0) {
+            chatModelSelect.innerHTML = '<option value="">Önbellekte sohbet modeli bulunamadı!</option>';
+          } else {
+            data.chat_models.forEach(m => {
+              const option = document.createElement('option');
+              option.value = m.alias;
+              option.textContent = `${m.alias} (${m.fileSizeMb} MB, ${m.device})`;
+              chatModelSelect.appendChild(option);
+            });
+          }
+          
+          // Populate embedding models
+          embModelSelect.innerHTML = '';
+          if (!data.embedding_models || data.embedding_models.length === 0) {
+            embModelSelect.innerHTML = '<option value="">Önbellekte embedding modeli bulunamadı!</option>';
+          } else {
+            data.embedding_models.forEach(m => {
+              const option = document.createElement('option');
+              option.value = m.alias;
+              option.textContent = `${m.alias} (${m.fileSizeMb} MB, ${m.device})`;
+              embModelSelect.appendChild(option);
+            });
+          }
+          
+          logToSetupConsole('Modeller başarıyla listelendi. Seçiminizi yapıp "Modelleri Yükle ve Başlat" butonuna tıklayın.');
+        } else {
+          logToSetupConsole(`Yerel modeller listelenirken hata oluştu: ${data.error}`);
+        }
+      } catch (err) {
+        logToSetupConsole(`Hata: ${err.message}`);
+      }
+    }
+
+    // Load models handler
+    if (loadModelsBtn) {
+      loadModelsBtn.addEventListener('click', async () => {
+        const chatModel = chatModelSelect.value;
+        const embModel = embModelSelect.value;
+        
+        if (!chatModel || !embModel) {
+          alert('Lütfen hem sohbet hem de embedding modeli seçin.');
+          return;
+        }
+        
+        modelSelectorsDiv.style.display = 'none';
+        setupLoadingArea.style.display = 'flex';
+        loadingStatusText.textContent = 'Modeller yükleniyor... Bu işlem donanımınıza bağlı olarak 5-15 saniye sürebilir.';
+        logToSetupConsole(`Sohbet Modeli Yükleniyor: ${chatModel}`);
+        logToSetupConsole(`Embedding Modeli Yükleniyor: ${embModel}`);
+        
+        try {
+          const res = await fetch('/api/setup/load', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_model: chatModel, embedding_model: embModel })
+          });
+          const data = await res.json();
+          
+          if (data.success) {
+            logToSetupConsole('Modeller başarıyla yüklendi ve bağlantılar güncellendi!');
+            stepModels.className = 'setup-step success';
+            stepModelsDesc.textContent = `Modeller aktif: Chat: ${chatModel} | Embedding: ${embModel}`;
+            
+            // Re-fetch status to get updated widget data
+            const statusRes = await fetch('/api/setup/status');
+            const statusData = await statusRes.json();
+            updateStatusWidget(statusRes.ok ? statusData : {
+              foundry_running: true,
+              chat_model: chatModel,
+              embedding_model: embModel
+            });
+
+            logToSetupConsole('Hazır! Sohbet arayüzüne geçiliyor...');
+            setTimeout(() => {
+              setupOverlay.style.opacity = '0';
+              setTimeout(() => {
+                setupOverlay.style.display = 'none';
+              }, 500);
+            }, 1000);
+            
+            // Fetch applications models and data
+            fetchModels();
+            fetchDiaries();
+            fetchDocuments();
+          } else {
+            logToSetupConsole(`Model yükleme hatası: ${data.error}`);
+            modelSelectorsDiv.style.display = 'flex';
+          }
+        } catch (err) {
+          logToSetupConsole(`Bağlantı hatası: ${err.message}`);
+          modelSelectorsDiv.style.display = 'flex';
+        } finally {
+          setupLoadingArea.style.display = 'none';
+        }
+      });
+    }
+
+    function updateStatusWidget(data) {
+      if (widgetServerStatus) {
+        if (data.foundry_running) {
+          widgetServerStatus.className = 'status-indicator online';
+          widgetServerStatus.textContent = 'Çevrimiçi';
+          if (widgetServerPort) {
+            const portMatch = data.web_url ? data.web_url.match(/:(\d+)/) : null;
+            widgetServerPort.textContent = portMatch ? portMatch[1] : 'Mevcut';
+          }
+          if (widgetModelName) {
+            widgetModelName.textContent = data.chat_model || 'Seçilmedi';
+          }
+        } else {
+          widgetServerStatus.className = 'status-indicator offline';
+          widgetServerStatus.textContent = 'Çevrimdışı';
+          if (widgetServerPort) widgetServerPort.textContent = '-';
+          if (widgetModelName) widgetModelName.textContent = '-';
+        }
+      }
+    }
+
+    // Sayfa açıldığında kurulum kontrolünü başlat
+    initSetup();
+  </script>
+</body>
+
+</html>

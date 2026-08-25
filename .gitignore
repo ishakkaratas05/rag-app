@@ -1,0 +1,25 @@
+# Environments
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+rag_venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Databases & Vector DBs
+data/
+vektor_db/
+*.db
+*.sqlite3
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
